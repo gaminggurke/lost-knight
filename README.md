@@ -45,7 +45,14 @@ godot --headless --export-release "Linux" ../Export/LostKnight.x86_64
 
 (Godot-4.8-Exportvorlagen müssen installiert sein.)
 
-## Musik und Töne
+## Credits
+
+Ritterin: "Angel Paladin - Image to 3D - Snapshapy" von Sara Yilmaz
+(https://sketchfab.com/3d-models/angel-paladin-image-to-3d-snapshapy-5ada7beaed554986af97dd1ffdc92694),
+Lizenz: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Verändert: Rig, Animationen, Rüstungsteile und Ult-Körper für das Spiel angepasst.
+
+### Musik und Töne
 
 Musik: "Tempting Secrets", "Clash Defiant" und "Five Armies" von Kevin MacLeod (incompetech.com),
 Lizenz: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
