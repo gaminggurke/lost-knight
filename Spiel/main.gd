@@ -116,6 +116,10 @@ func _oberflaechen(karte: Node3D) -> void:
 ## Verdecker: grosse Waende und Boeden der Karte. Was dahinter liegt, zeichnet Godot nicht.
 ## (Die Karte ist dafuer in Kacheln zerlegt, siehe Quellen/bau/karte_teilen.py)
 func _verdecker(karte: Node3D) -> void:
+	# Auf Handys (ARM) stuerzt das Verdecken in Godot ab, dort nur Blickfeld-Ausblenden ueber die Kacheln
+	if OS.has_feature("mobile"):
+		get_viewport().use_occlusion_culling = false
+		return
 	var punkte := PackedVector3Array()
 	var ecken := PackedInt32Array()
 	for m: MeshInstance3D in karte.find_children("*", "MeshInstance3D", true, false):
