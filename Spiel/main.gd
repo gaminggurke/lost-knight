@@ -26,6 +26,7 @@ func _ready() -> void:
 	_oberflaechen(karte)
 	preload("res://obergeschoss.gd").bauen(karte)
 	_kollision(karte)
+	_verdecker(karte)
 	_licht()
 	$Spielerin.start(START)
 	_spiel()
@@ -111,6 +112,36 @@ func _oberflaechen(karte: Node3D) -> void:
 			elif s.resource_name.begins_with("RustPlates"):
 				s.metallic = 0.55
 				s.roughness = 0.5
+
+## Verdecker: grosse Waende und Boeden der Karte. Was dahinter liegt, zeichnet Godot nicht.
+## (Die Karte ist dafuer in Kacheln zerlegt, siehe Quellen/bau/karte_teilen.py)
+func _verdecker(karte: Node3D) -> void:
+	var punkte := PackedVector3Array()
+	var ecken := PackedInt32Array()
+	for m: MeshInstance3D in karte.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i) as BaseMaterial3D
+			if mat and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var a := m.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = m.global_transform * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for t in range(0, idx.size(), 3):
+				var p0 := v[idx[t]]
+				var p1 := v[idx[t + 1]]
+				var p2 := v[idx[t + 2]]
+				# nur grosse Flaechen, kleine Teile verdecken kaum etwas und kosten nur Zeit
+				if (p1 - p0).cross(p2 - p0).length() < 1.2:
+					continue
+				var n := punkte.size()
+				punkte.append_array([p0, p1, p2])
+				ecken.append_array([n, n + 1, n + 2])
+	var o := ArrayOccluder3D.new()
+	o.set_arrays(punkte, ecken)
+	var oi := OccluderInstance3D.new()
+	oi.occluder = o
+	add_child(oi)
+	print("Verdecker: ", ecken.size() / 3, " Dreiecke")
 
 func _kollision(karte: Node3D) -> void:
 	# Punkte in Weltkoordinaten umrechnen: Die Physik vertraegt keine skalierten Koerper.

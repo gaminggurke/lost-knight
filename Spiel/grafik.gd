@@ -53,3 +53,5 @@ static func anwenden() -> void:
 	if s.schatten > 0:
 		RenderingServer.directional_shadow_atlas_set_size(s.schatten, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(s.weich)
+		# Weniger Schattenstufen auf Mittel: die Karte muss dann nur zweimal statt viermal fuer Schatten gezeichnet werden
+		sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if stufe <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
