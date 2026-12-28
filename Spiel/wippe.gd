@@ -2,13 +2,13 @@ extends SkeletonModifier3D
 ## Wipp-Physik fuer die zwei Brustknochen brustL/brustR (nur Haut des Ult-Koerpers).
 ## Zwei getrennte Federn schwingen bei Beschleunigung nach: kraeftig beim Sprinten, Springen und Landen.
 
-const FEDER_R := 110.0 # Rueckstellkraft rechts
-const FEDER_L := 100.0 # links etwas weicher, damit beide nicht exakt gleich wippen
-const DAEMPFUNG_R := 3.7
-const DAEMPFUNG_L := 3.4
-const ANTRIEB := 3.8 # wie stark Beschleunigung auslenkt
-const SPRINT_SCHUB := 0.55 # zusaetzlicher Antrieb beim Sprinten
-const MAX_WINKEL := 0.85 # rad (ca. 35 Grad)
+const FEDER_R := 118.0 # Rueckstellkraft rechts
+const FEDER_L := 106.0 # links etwas weicher, damit beide nicht exakt gleich wippen
+const DAEMPFUNG_R := 5.2
+const DAEMPFUNG_L := 4.7
+const ANTRIEB := 3.4 # wie stark Beschleunigung auslenkt
+const SPRINT_SCHUB := 0.65 # zusaetzlicher Antrieb beim Sprinten
+const MAX_WINKEL := 0.62 # rad (ca. 35 Grad)
 const MAX_BESCHL := 55.0
 
 var koerper: CharacterBody3D
@@ -88,8 +88,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	fuell_t += dt * (9.0 + 5.0 * schnell)
 	var schub := sin(fuell_t) * SPRINT_SCHUB * schnell
 	# Traegheit wirkt der Beschleunigung entgegen: nach oben beschleunigt -> wippt nach unten (positive Neigung)
-	var vor_zur := (a_hoch * 0.9 + a_vorn * 0.55) * ANTRIEB + schub * 3.0
-	var seitlich := -a_seit * ANTRIEB * 1.0
+	var vor_zur := (a_hoch * 0.9 + a_vorn * 1.15) * ANTRIEB + schub * 5.0
+	var seitlich := -a_seit * ANTRIEB * 0.18
 	var antrieb := Vector2(vor_zur, seitlich)
 	var r := _feder(winkel_r, tempo_r, antrieb, FEDER_R, DAEMPFUNG_R, dt)
 	winkel_r = r[0]; tempo_r = r[1]

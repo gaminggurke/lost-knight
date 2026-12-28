@@ -275,7 +275,7 @@ for nm,tp_ in (('brustR',Vector((-0.045,-0.225,1.283))),('brustL',Vector((0.155,
     vg_=o.vertex_groups.new(name=nm)
     for i,v in enumerate(o.data.vertices):
         if v.co.y>-0.03: continue
-        w=glatt(0.105,0.030,(v.co-tp_).length)
+        w=glatt(0.085,0.026,(v.co-tp_).length)
         if w<=0.0: continue
         for gi,gw in [(e.group,e.weight) for e in v.groups if e.group!=vg_.index]: o.vertex_groups[gi].add([i], gw*(1-w), 'REPLACE')
         vg_.add([i], w, 'REPLACE')
