@@ -10,7 +10,7 @@ const STUFEN := [
 	{"bild": 1.0, "msaa": Viewport.MSAA_4X, "fxaa": false, "ssao": true, "schatten": 8192, "weich": 4, "glanz": true, "lod": 0.5, "ssr": true, "ssil": false},
 ]
 
-static var stufe := 3
+static var stufe := 1 if OS.has_feature("mobile") else 3
 static var umwelt: Environment
 static var sonne: DirectionalLight3D
 static var fenster: Viewport
@@ -21,7 +21,7 @@ static func einrichten(f: Viewport, e: Environment, s: DirectionalLight3D) -> vo
 	sonne = s
 	var c := ConfigFile.new()
 	if c.load(DATEI) == OK:
-		stufe = clampi(int(c.get_value("grafik", "stufe", 3)), 0, 3)
+		stufe = clampi(int(c.get_value("grafik", "stufe", stufe)), 0, 3)
 	anwenden()
 
 static func setzen(n: int) -> void:

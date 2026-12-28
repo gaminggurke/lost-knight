@@ -2,7 +2,15 @@
 
 Ein kleines 3D-Actionspiel (Godot 4.8): Eine Ritterin kämpft in einer Ruinenstadt gegen Wellen von Zombies und Zombie-Engeln.
 
-## Spielen (Linux)
+## Spielen
+
+Unter **Releases** gibt es drei Dateien:
+
+- **Windows:** `LostKnight.exe` herunterladen und doppelklicken (Windows warnt evtl. vor unbekannter App: „Weitere Informationen“ → „Trotzdem ausführen“).
+- **Android:** `LostKnight.apk` aufs Handy laden und installieren (Installation aus unbekannten Quellen erlauben). Gesteuert wird per Touch: links ziehen zum Laufen, rechts wischen für die Kamera, Knöpfe für Hieb, Sprung, Block, Spezial und Ult.
+- **Linux:** siehe unten.
+
+### Linux
 
 Unter **Releases** die Datei `LostKnight.x86_64` herunterladen, dann:
 

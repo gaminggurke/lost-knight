@@ -52,6 +52,8 @@ void fragment() {
 	hilfe = _label(20, Color(0.9, 0.9, 0.92))
 	hilfe.add_theme_font_override("font", ThemeDB.fallback_font)
 	hilfe.text = "W A S D\tLaufen\nShift\tSchneller\nLeertaste\tSpringen, halten zum Fliegen\nLinksklick\tAngreifen, in der Luft: Sturzhieb\nE\tBesondere Attacke\nQ\tUlt, nach 10 besiegten Gegnern bereit\nRechtsklick halten\tMit dem Schild blocken\nMausrad\tZoom\nEsc\tPause\nF11\tVollbild\n\nDeine Flügel tragen dich 10 Sekunden lang.\nDann brauchen sie 10 Sekunden Ruhe.\nWer in den Abgrund stürzt, verliert alle Leben."
+	if OS.has_feature("mobile"):
+		hilfe.text = "Linke Seite\tZiehen zum Laufen, ganz raus = rennen\nRechte Seite\tWischen dreht die Kamera\nHieb\tAngreifen, in der Luft: Sturzhieb\nSprung\tSpringen, halten zum Fliegen\nBlock\tHalten zum Blocken\nSpezial\tBesondere Attacke\nUlt\tNach 10 besiegten Gegnern bereit\nII / Zurück\tPause\n\nDeine Flügel tragen dich 10 Sekunden lang.\nDann brauchen sie 10 Sekunden Ruhe."
 	hilfe.tab_stops = PackedFloat32Array([220.0])
 	_regler_bauen()
 
@@ -273,6 +275,13 @@ func _input(ev: InputEvent) -> void:
 				weiter()
 
 func _notification(was: int) -> void:
+	# Handy: Zurueck-Taste wie Esc
+	if was == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		var e := InputEventKey.new()
+		e.keycode = KEY_ESCAPE
+		e.pressed = true
+		_input(e)
+		return
 	# Wer das Fenster wechselt, soll nicht nebenbei sterben
 	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and zustand == SPIEL and is_inside_tree():
 		pause_zeigen()

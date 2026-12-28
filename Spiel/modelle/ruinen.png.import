@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccq2b3o3072ne"
 path.bptc="res://.godot/imported/ruinen.png-6b4623023091b8a33eccfed31a4d313f.bptc.ctex"
+path.astc="res://.godot/imported/ruinen.png-6b4623023091b8a33eccfed31a4d313f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://modelle/ruinen.png"
-dest_files=["res://.godot/imported/ruinen.png-6b4623023091b8a33eccfed31a4d313f.bptc.ctex"]
+dest_files=["res://.godot/imported/ruinen.png-6b4623023091b8a33eccfed31a4d313f.bptc.ctex", "res://.godot/imported/ruinen.png-6b4623023091b8a33eccfed31a4d313f.astc.ctex"]
 
 [params]
 

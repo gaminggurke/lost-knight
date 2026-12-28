@@ -70,6 +70,8 @@ var hand_alt: Node3D
 var hand_neu: Node3D
 var abgestuerzt := false
 var steuerbar := false # aus, solange das Hauptmenue offen ist
+var touch_aktiv := false # Handy: Maus-Ereignisse (aus Beruehrungen) nicht beachten
+var touch_block := false
 var hoch_vorher := false
 var luft_zeit := 0.0
 var zeit_tot := 0.0
@@ -432,6 +434,8 @@ func _spur_zeichnen(delta: float) -> void:
 # ---------------------------------------------------------------- Eingabe
 func _unhandled_input(ev: InputEvent) -> void:
 	if not steuerbar:
+		return
+	if touch_aktiv and (ev is InputEventMouseMotion or ev is InputEventMouseButton):
 		return
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		kamera_yaw -= ev.relative.x * MAUS
@@ -1123,8 +1127,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var richtung := ein.rotated(Vector3.UP, kamera_yaw)
 	var hoch := lebt() and steuerbar and Input.is_physical_key_pressed(KEY_SPACE)
-	blockt = lebt() and steuerbar and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and block_pause <= 0.0 and angriff_zeit <= 0.0 \
-		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	blockt = lebt() and steuerbar and block_pause <= 0.0 and angriff_zeit <= 0.0 \
+		and (touch_block or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED))
 	block_kraft = move_toward(block_kraft, 1.0 if blockt else 0.0, delta * (9.0 if blockt else 6.0))
 	baum.set("parameters/block/blend_amount", smoothstep(0.0, 1.0, block_kraft))
 

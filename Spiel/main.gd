@@ -60,6 +60,12 @@ func _spiel() -> void:
 	add_child(menue)
 	menue.spielen.connect(_los)
 	menue.hauptmenue.connect(_hauptmenue)
+	if OS.has_feature("mobile") or OS.get_environment("LK_TOUCH") == "1":
+		var t := preload("res://touch.gd").new()
+		t.spielerin = $Spielerin
+		t.menue = menue
+		t.hud = hud
+		add_child(t)
 	menue_kamera = Camera3D.new()
 	menue_kamera.fov = 42
 	menue_kamera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -170,6 +176,8 @@ func _hinweis() -> void:
 	add_child(c)
 	var t := Label.new()
 	t.text = "W A S D  laufen    Shift  schnell    Leertaste  springen, halten: fliegen    Linksklick  Angriff    Rechtsklick  Schild    E  besondere Attacke    Q  Ult    Esc  Maus frei    F11  Vollbild"
+	if OS.has_feature("mobile") or OS.get_environment("LK_TOUCH") == "1":
+		t.text = "Links ziehen: laufen (ganz raus = rennen)    Rechts wischen: Kamera    Sprung halten: fliegen"
 	t.position = Vector2(20, 14)
 	t.add_theme_font_size_override("font_size", 18)
 	t.add_theme_color_override("font_outline_color", Color.BLACK)
