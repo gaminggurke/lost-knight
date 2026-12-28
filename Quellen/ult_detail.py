@@ -229,6 +229,24 @@ for q in (k,top,hose):
         v.co=s/max(w,1e-6)
     mo=q.modifiers.new('a','ARMATURE'); mo.object=ao; q.parent=ao
     for p_ in q.data.polygons: p_.use_smooth=True
+# ---- Brust-Bones fuer Wipp-Physik: zwei eigene Knochen, Gewichte weich ueber die Brust
+brust_tip={}
+for sg_, nm in ((-1,'brustR'),(1,'brustL')):
+    pt_=Vector(TF['chest'](np.array(spitze[sg_][0])))
+    tip_=min((v.co.copy() for v in k.data.vertices if sg_*v.co.x>0 and abs(v.co.x)<0.24 and 1.05<v.co.z<1.38 and v.co.y<-0.02), key=lambda c:(c-pt_).length)
+    brust_tip[nm]=tip_; print('ULT Bone',nm,[round(x,3) for x in tip_])
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=ao; ao.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
+for nm,tp_ in brust_tip.items():
+    if nm in ao.data.edit_bones: ao.data.edit_bones.remove(ao.data.edit_bones[nm])
+    eb=ao.data.edit_bones.new(nm); eb.head=tp_+Vector((0,0.085,0.005)); eb.tail=tp_+Vector((0,-0.005,0)); eb.parent=ao.data.edit_bones['chest']; eb.use_connect=False
+bpy.ops.object.mode_set(mode='OBJECT')
+for nm,tp_ in brust_tip.items():
+    vg_=k.vertex_groups.new(name=nm)
+    for i,v in enumerate(k.data.vertices):
+        w=glatt(0.095,0.020,(v.co-tp_).length)
+        if w<=0.0: continue
+        for gi,gw in [(e.group,e.weight) for e in v.groups]: k.vertex_groups[gi].add([i], gw*(1-w), 'REPLACE')
+        vg_.add([i], w, 'REPLACE')
 # ---- Von der Ritterin bleiben Kopf, Haare, Fluegel, Handschuhe, Stiefel, Schwert
 gn={g_.index:g_.name for g_ in o.vertex_groups}; L={}
 for s in 'RL':
@@ -252,6 +270,16 @@ for v in bm.verts:
             if b not in da: da.add(b); st.append(b)
     if len(gr)<60: weg+=gr
 bmesh.ops.delete(bm,geom=weg,context='VERTS'); r_=o.data.copy(); r_.name='Ritterin_Rest'; bm.to_mesh(r_); rest=o.copy(); rest.data=r_; rest.name='Rest'; sc.collection.objects.link(rest); print('ULT Rest',len(r_.vertices))
+# ---- Normale Ritterin (Ruestung): Brust wippt ebenfalls, zwei weiche Gewichte an denselben Knochen
+for nm,tp_ in (('brustR',Vector((-0.045,-0.225,1.283))),('brustL',Vector((0.155,-0.185,1.280)))):
+    vg_=o.vertex_groups.new(name=nm)
+    for i,v in enumerate(o.data.vertices):
+        if v.co.y>-0.03: continue
+        w=glatt(0.105,0.030,(v.co-tp_).length)
+        if w<=0.0: continue
+        for gi,gw in [(e.group,e.weight) for e in v.groups if e.group!=vg_.index]: o.vertex_groups[gi].add([i], gw*(1-w), 'REPLACE')
+        vg_.add([i], w, 'REPLACE')
+    print('ULT Ruestung',nm,sum(1 for v in o.data.vertices if any(e.group==vg_.index and e.weight>0 for e in v.groups)))
 # ---- Farben
 lin=lambda c:tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
 def mat(n,c,r,sss=0):

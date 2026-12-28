@@ -22,6 +22,7 @@ const HIEBE := [
 const SPEZIAL_DAUER := 2.12
 const STOSS_TEMPO := 25.0
 const FUSS := preload("res://fussik.gd")
+const WIPPE := preload("res://wippe.gd")
 const MAX_LEBEN := 5
 const BLOCK_ABKLINGZEIT := 1.5
 const FLUG := 4.2
@@ -76,6 +77,7 @@ var ziel_gegner = null
 var getroffene: Array = []
 var fluegel_spuren: Array = []
 var fuesse: SkeletonModifier3D
+var wippe: SkeletonModifier3D
 var traegheit: Node3D
 var klinge_0 := Vector3.ZERO
 var zoom := 3.6
@@ -154,6 +156,8 @@ func _ready() -> void:
 	fuesse = FUSS.new()
 	fuesse.einrichten(self, skelett)
 	_physik_knochen()
+	wippe = WIPPE.new()
+	wippe.einrichten(self, skelett)
 	_schwertspur()
 	hand_alt = modell.find_child("HandL", true, false)
 	hand_neu = modell.find_child("FaustL", true, false)
@@ -998,6 +1002,7 @@ func _sterben() -> void:
 	gestorben.emit()
 
 func neu_anfangen() -> void:
+	wippe.zuruecksetzen()
 	leben = MAX_LEBEN
 	schutz = 2.0
 	block_pause = 0.0
