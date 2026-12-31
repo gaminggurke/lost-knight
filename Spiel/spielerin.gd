@@ -33,8 +33,9 @@ const FLUGZEIT := 10.0 # so lange tragen die Fluegel insgesamt
 const FLUG_RUHE := 10.0 # danach bleiben sie so lange eingeklappt
 const EINKLAPPEN := 0.95
 const AUSKLAPPEN := 1.05
-const FELD_MIN := Vector3(-5, 0, -41)
-const FELD_MAX := Vector3(34, 0, 20.5)
+# Unsichtbare Grenze der Karte (main.gd setzt sie je Karte, Standard: Ruinen)
+static var FELD_MIN := Vector3(-5, 0, -41)
+static var FELD_MAX := Vector3(34, 0, 20.5)
 
 const GEHEN := 1.45
 const RENNEN := 4.4

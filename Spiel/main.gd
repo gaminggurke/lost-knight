@@ -231,6 +231,7 @@ func _karte_bauen(nm: String) -> void:
 			t.queue_free()
 	karten_teile.clear()
 	var d: Dictionary = KARTEN_DATEN[nm]
+	_feld_setzen(nm)
 	var karte: Node3D = load(d.modell).instantiate()
 	karte.name = "Karte"
 	add_child(karte)
@@ -250,6 +251,22 @@ func _karte_bauen(nm: String) -> void:
 		l.set("karte", karte)
 		add_child(l)
 		karten_teile.append(l)
+
+## Unsichtbare Grenze fuer die Spielerin: Ruinen fest, Whitechapel = Hochebene (Strasse, Haeuser) plus 5 m Luft
+func _feld_setzen(nm: String) -> void:
+	var S := preload("res://spielerin.gd")
+	if nm == "ruinen":
+		S.FELD_MIN = Vector3(-5, 0, -41)
+		S.FELD_MAX = Vector3(34, 0, 20.5)
+		return
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for p: Vector2 in preload("res://karte2_feld.gd").PLATEAU:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	S.FELD_MIN = Vector3(lo.x - 5.0, 0, lo.y - 5.0)
+	S.FELD_MAX = Vector3(hi.x + 5.0, 0, hi.y + 5.0)
+	print("FELD ", nm, " ", S.FELD_MIN, " bis ", S.FELD_MAX)
 
 func _herzen_punkte() -> Array:
 	if karte_name == "whitechapel":
