@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal spielen      # neues Spiel
 signal hauptmenue
+signal karte_umschalten # Karte zwischen Ruinen und Whitechapel wechseln
 
 enum {START, SPIEL, PAUSE, ENDE}
 const TON := preload("res://ton.gd")
@@ -215,11 +216,17 @@ func _process(_d: float) -> void:
 	var b := get_viewport().get_visible_rect().size
 	spalte.position = Vector2(b.x * 0.07 if zustand == START else (b.x - spalte.size.x) * 0.5, (b.y - spalte.size.y) * 0.5)
 
+func _karten_name() -> String:
+	var m := get_parent()
+	if m and "karte_name" in m:
+		return String(m.KARTEN_DATEN[m.karte_name].name)
+	return "Ruinen"
+
 func start_zeigen() -> void:
 	zustand = START
 	get_tree().paused = false
 	_zeigen("Lost Knight", 110, "Halte den Wellen der Untoten stand", [
-		["Spielen", _los], ["Steuerung", _hilfe_zeigen], ["Einstellungen", _einstellungen_zeigen], ["Beenden", _beenden]])
+		["Spielen", _los], ["Karte: " + _karten_name(), func(): karte_umschalten.emit()], ["Steuerung", _hilfe_zeigen], ["Einstellungen", _einstellungen_zeigen], ["Beenden", _beenden]])
 
 func pause_zeigen() -> void:
 	zustand = PAUSE

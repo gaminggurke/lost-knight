@@ -185,14 +185,16 @@ func _glatt(p: Vector3, n: Vector3, am_boden: bool) -> float:
 
 # ---------------------------------------------------------------- Flugwege
 const RASTER := 3.0
-const LUFT_VON := Vector3(-4, 1.7, -40)
-const LUFT_ZAHL := Vector3i(13, 8, 22)
+var LUFT_VON := Vector3(-4, 1.7, -40) # vom Main je Karte gesetzt
+var LUFT_ZAHL := Vector3i(13, 8, 22)
 var luft := AStar3D.new()
 var luft_fertig := false
 var ebene_ok := true # steht die Spielerin auf einer Flaeche, die Zombies erreichen koennen?
 
 ## Grobes Gitter aus freien Punkten in der Luft, einmal beim Laden berechnet
 func luftnetz_bauen() -> void:
+	luft.clear()
+	luft_fertig = false
 	var raum := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var k := SphereShape3D.new()

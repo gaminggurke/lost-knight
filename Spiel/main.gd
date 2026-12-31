@@ -11,6 +11,14 @@ const LAMPEN: Array[Vector3] = [
 # Hier liegen die Herzen (Hoehe wird auf den Boden gesetzt)
 const HERZEN: Array[Vector3] = [
 	Vector3(-1, 0, -27), Vector3(27, 0, -12), Vector3(10.5, 2, 15), Vector3(14.5, 16.8, 16.5)]
+# Karten: Ruinen (mit Obergeschoss) oder Whitechapel (Strasse, Licht aus karte2.gd)
+const KARTEN_DATEN := {
+	"ruinen": {"name": "Ruinen", "modell": "res://modelle/karte.glb", "start": Vector3(0, 0.1, 0), "netz": "res://modelle/laufnetz.res", "luft_von": Vector3(-4, 1.7, -40), "luft_zahl": Vector3i(13, 8, 22), "ohne": []},
+	"whitechapel": {"name": "Whitechapel", "modell": "res://modelle/karte2/karte2.gltf", "start": Vector3(8, 0.1, 46), "netz": "res://modelle/laufnetz2.res", "luft_von": Vector3(-2, 1.7, 7), "luft_zahl": Vector3i(13, 8, 25), "ohne": ["baum-arbre", "Leaves", "3td_Africa", "zeppelin", "aussenboden"]},
+}
+var karte_name := "ruinen"
+var karten_teile: Array = []
+var gebiet: NavigationRegion3D
 
 var wellen: Node3D
 var hud: CanvasLayer
@@ -21,22 +29,21 @@ var erster_start := true
 
 func _ready() -> void:
 	add_child(TON.new())
-	var karte: Node3D = load("res://modelle/karte.glb").instantiate()
-	add_child(karte)
-	_oberflaechen(karte)
-	preload("res://obergeschoss.gd").bauen(karte)
-	_kollision(karte)
-	_verdecker(karte)
-	_licht()
-	$Spielerin.start(START)
+	var c := ConfigFile.new()
+	if c.load(GRAFIK.DATEI) == OK:
+		var gespeichert := String(c.get_value("spiel", "karte", "ruinen"))
+		if KARTEN_DATEN.has(gespeichert):
+			karte_name = gespeichert
+	_karte_bauen(karte_name)
+	$Spielerin.start(KARTEN_DATEN[karte_name].start)
 	_spiel()
 
 func _spiel() -> void:
 	var karte_netz := get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(karte_netz, 0.12)
 	NavigationServer3D.map_set_cell_height(karte_netz, 0.08)
-	var gebiet := NavigationRegion3D.new()
-	gebiet.navigation_mesh = load("res://modelle/laufnetz.res")
+	gebiet = NavigationRegion3D.new()
+	gebiet.navigation_mesh = load(KARTEN_DATEN[karte_name].netz)
 	add_child(gebiet)
 	hud = preload("res://hud.gd").new()
 	hud.spielerin = $Spielerin
@@ -61,6 +68,7 @@ func _spiel() -> void:
 	add_child(menue)
 	menue.spielen.connect(_los)
 	menue.hauptmenue.connect(_hauptmenue)
+	menue.karte_umschalten.connect(_karte_umschalten)
 	if OS.has_feature("mobile") or OS.get_environment("LK_TOUCH") == "1":
 		var t := preload("res://touch.gd").new()
 		t.spielerin = $Spielerin
@@ -76,10 +84,11 @@ func _spiel() -> void:
 	# Kurz warten, bis das Laufnetz benutzbar ist
 	for i in 240:
 		await get_tree().physics_frame
-		if NavigationServer3D.map_get_iteration_id(karte_netz) > 0 and NavigationServer3D.map_get_closest_point(karte_netz, HERZEN[2]).distance_to(HERZEN[2]) < 3.0:
+		if NavigationServer3D.map_get_iteration_id(karte_netz) > 0 and NavigationServer3D.map_get_closest_point(karte_netz, $Spielerin.global_position).distance_to($Spielerin.global_position) < 1.0:
 			break
+	_wellen_gitter(karte_name)
 	wellen.luftnetz_bauen()
-	for p in HERZEN:
+	for p in _herzen_punkte():
 		var h := preload("res://herz.gd").new()
 		h.spielerin = $Spielerin
 		add_child(h)
@@ -115,11 +124,11 @@ func _oberflaechen(karte: Node3D) -> void:
 
 ## Verdecker: grosse Waende und Boeden der Karte. Was dahinter liegt, zeichnet Godot nicht.
 ## (Die Karte ist dafuer in Kacheln zerlegt, siehe Quellen/bau/karte_teilen.py)
-func _verdecker(karte: Node3D) -> void:
+func _verdecker(karte: Node3D):
 	# Auf Handys (ARM) stuerzt das Verdecken in Godot ab, dort nur Blickfeld-Ausblenden ueber die Kacheln
 	if OS.has_feature("mobile"):
 		get_viewport().use_occlusion_culling = false
-		return
+		return null
 	var punkte := PackedVector3Array()
 	var ecken := PackedInt32Array()
 	for m: MeshInstance3D in karte.find_children("*", "MeshInstance3D", true, false):
@@ -146,12 +155,15 @@ func _verdecker(karte: Node3D) -> void:
 	oi.occluder = o
 	add_child(oi)
 	print("Verdecker: ", ecken.size() / 3, " Dreiecke")
+	return oi
 
-func _kollision(karte: Node3D) -> void:
+func _kollision(karte: Node3D, ohne: Array) -> StaticBody3D:
 	# Punkte in Weltkoordinaten umrechnen: Die Physik vertraegt keine skalierten Koerper.
 	var koerper := StaticBody3D.new()
 	add_child(koerper)
 	for m: MeshInstance3D in karte.find_children("*", "MeshInstance3D", true, false):
+		if ohne.any(func(n: String) -> bool: return String(m.name).begins_with(n)):
+			continue
 		var punkte := m.global_transform * m.mesh.get_faces()
 		if punkte.is_empty():
 			continue
@@ -161,10 +173,15 @@ func _kollision(karte: Node3D) -> void:
 		var c := CollisionShape3D.new()
 		c.shape = form
 		koerper.add_child(c)
+	return koerper
 
-func _licht() -> void:
+func _licht() -> Node3D:
+	GRAFIK.schatten_stufen = 4
+	var licht := Node3D.new()
+	licht.name = "Kartenlicht"
+	add_child(licht)
 	var hinter := preload("res://hintergrund.gd")
-	add_child(hinter.new())
+	licht.add_child(hinter.new())
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
 	e.sky = hinter.himmel()
@@ -181,14 +198,14 @@ func _licht() -> void:
 	e.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = e
-	add_child(we)
+	licht.add_child(we)
 	var sonne := DirectionalLight3D.new()
 	sonne.rotation_degrees = Vector3(-58, 35, 0)
 	sonne.light_color = Color(1.0, 0.93, 0.82)
 	sonne.light_energy = 1.5
 	sonne.shadow_enabled = true
 	sonne.directional_shadow_max_distance = 60.0
-	add_child(sonne)
+	licht.add_child(sonne)
 	# Spiegelungen der Umgebung (einmal aufgenommen)
 	var probe := ReflectionProbe.new()
 	probe.size = Vector3(90, 50, 90)
@@ -196,7 +213,7 @@ func _licht() -> void:
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.max_distance = 120.0
 	probe.intensity = 0.8
-	add_child(probe)
+	licht.add_child(probe)
 	GRAFIK.einrichten(get_viewport(), e, sonne)
 	for p in LAMPEN:
 		var l := OmniLight3D.new()
@@ -204,7 +221,67 @@ func _licht() -> void:
 		l.light_color = Color(1.0, 0.86, 0.62)
 		l.light_energy = 2.5
 		l.omni_range = 11.0
+		licht.add_child(l)
+	return licht
+
+func _karte_bauen(nm: String) -> void:
+	for t in karten_teile:
+		if is_instance_valid(t):
+			t.get_parent().remove_child(t)
+			t.queue_free()
+	karten_teile.clear()
+	var d: Dictionary = KARTEN_DATEN[nm]
+	var karte: Node3D = load(d.modell).instantiate()
+	karte.name = "Karte"
+	add_child(karte)
+	karten_teile.append(karte)
+	if nm == "ruinen":
+		_oberflaechen(karte)
+		preload("res://obergeschoss.gd").bauen(karte)
+	karten_teile.append(_kollision(karte, d.ohne))
+	var v: Node = _verdecker(karte)
+	if v:
+		karten_teile.append(v)
+	if nm == "ruinen":
+		karten_teile.append(_licht())
+	else:
+		var l: Node = preload("res://karte2.gd").new()
+		l.name = "Kartenlicht"
+		l.set("karte", karte)
 		add_child(l)
+		karten_teile.append(l)
+
+func _herzen_punkte() -> Array:
+	if karte_name == "whitechapel":
+		return [Vector3(2.6, 0.15, 60.5), Vector3(12.4, 0.07, 30.9), Vector3(20.4, 0.15, 49.1), Vector3(12.4, 0.07, 17.4)]
+	return HERZEN
+
+func _wellen_gitter(nm: String) -> void:
+	wellen.LUFT_VON = KARTEN_DATEN[nm].luft_von
+	wellen.LUFT_ZAHL = KARTEN_DATEN[nm].luft_zahl
+
+func _karte_umschalten() -> void:
+	var neu: String = "whitechapel" if karte_name == "ruinen" else "ruinen"
+	karte_name = neu
+	var c := ConfigFile.new()
+	c.load(GRAFIK.DATEI)
+	c.set_value("spiel", "karte", neu)
+	c.save(GRAFIK.DATEI)
+	_karte_bauen(neu)
+	gebiet.navigation_mesh = load(KARTEN_DATEN[neu].netz)
+	$Spielerin.start(KARTEN_DATEN[neu].start)
+	_zuruecksetzen()
+	wellen.laeuft = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hp := _herzen_punkte()
+	for i in mini(herzen.size(), hp.size()):
+		herzen[i].global_position = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, hp[i])
+		herzen[i].reset_physics_interpolation()
+	_wellen_gitter(neu)
+	await wellen.luftnetz_bauen()
+	if menue and menue.zustand == menue.START:
+		menue.start_zeigen()
 
 func _hinweis() -> void:
 	var c := CanvasLayer.new()
